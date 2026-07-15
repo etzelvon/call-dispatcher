@@ -1,0 +1,28 @@
+server:
+  port: 8080
+
+simulation:
+  initial-agent-count: 5
+  call-duration-min-ms: 3000
+  call-duration-max-ms: 5000
+  dispatch-interval-ms: 1000
+
+spring:
+  datasource:
+    url: jdbc:h2:mem:calldispatcher;DB_CLOSE_DELAY=-1;DB_CLOSE_ON_EXIT=FALSE
+    driver-class-name: org.h2.Driver
+    username: sa
+    password:
+  h2:
+    console:
+      enabled: true
+      path: /h2-console
+  jpa:
+    database-platform: org.hibernate.dialect.H2Dialect
+    hibernate:
+      ddl-auto: create-drop
+    show-sql: false
+
+logging:
+  level:
+    com.calldispatcher: INFO

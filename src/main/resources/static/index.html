@@ -1,0 +1,641 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Call Dispatcher — Dashboard</title>
+    <style>
+        /* ── Design Tokens (dataviz reference palette — dark surface) ─── */
+        :root {
+            --surface-page:    #0d0d0d;
+            --surface-card:    #1a1a19;
+            --surface-hover:   #20201f;
+            --border-hairline: rgba(255,255,255,0.08);
+            --border-visible:  #2c2c2a;
+            --ink-primary:     #ffffff;
+            --ink-secondary:   #c3c2b7;
+            --ink-muted:       #898781;
+            --accent:          #3987e5;
+            --accent-hover:    #5598e7;
+            --accent-ring:     rgba(57,135,229,0.15);
+            --good:            #0ca30c;
+            --good-bg:         rgba(12,163,12,0.10);
+            --warning:         #fab219;
+            --warning-bg:      rgba(250,178,25,0.10);
+            --serious:         #ec835a;
+            --serious-bg:      rgba(236,131,90,0.10);
+            --critical:        #d03b3b;
+            --radius-sm:       6px;
+            --radius:          10px;
+            --radius-lg:       14px;
+            --gap:             16px;
+            --transition:      150ms ease;
+        }
+
+        *, *::before, *::after { margin:0; padding:0; box-sizing:border-box; }
+
+        html { font-size: 15px; }
+        body {
+            font-family: system-ui, -apple-system, 'Segoe UI', sans-serif;
+            background: var(--surface-page);
+            color: var(--ink-primary);
+            min-height: 100vh;
+            -webkit-font-smoothing: antialiased;
+            -moz-osx-font-smoothing: grayscale;
+            line-height: 1.5;
+        }
+
+        /* ── Background wash ───────────────────────────────────────── */
+        body::before {
+            content: '';
+            position: fixed; inset: 0; z-index: 0; pointer-events: none;
+            background:
+                radial-gradient(ellipse 80% 50% at 50% -25%, rgba(57,135,229,0.06), transparent),
+                radial-gradient(ellipse 35% 30% at 80% 90%, rgba(12,163,12,0.04), transparent);
+        }
+
+        /* ── Header ─────────────────────────────────────────────────── */
+        .header {
+            position: sticky; top: 0; z-index: 10;
+            background: color-mix(in srgb, var(--surface-page) 88%, transparent);
+            backdrop-filter: blur(16px); -webkit-backdrop-filter: blur(16px);
+            border-bottom: 1px solid var(--border-hairline);
+            padding: 0 28px; height: 56px;
+            display: flex; justify-content: space-between; align-items: center;
+        }
+        .header-brand { display:flex; align-items:center; gap:10px; }
+        .header-brand .logo {
+            width: 30px; height: 30px; border-radius: var(--radius-sm);
+            background: var(--accent);
+            display: flex; align-items: center; justify-content: center;
+            font-size: 0.95rem; line-height: 1;
+        }
+        .header-brand h1 { font-size:0.95rem; font-weight:600; letter-spacing:-0.01em; }
+        .header-brand span { font-size:0.68rem; color:var(--ink-muted); font-weight:400; }
+        .header-actions { display:flex; align-items:center; gap:12px; }
+        .header-time { font-size:0.7rem; color:var(--ink-muted); font-variant-numeric: tabular-nums; }
+
+        /* ── Buttons ────────────────────────────────────────────────── */
+        .btn {
+            display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+            padding: 7px 16px; border: 1px solid var(--border-hairline); border-radius: var(--radius-sm);
+            background: transparent; color: var(--ink-secondary); cursor: pointer;
+            font: inherit; font-size: 0.76rem; font-weight: 500;
+            transition: all var(--transition); white-space: nowrap;
+            letter-spacing: 0.01em; line-height: 1.4;
+        }
+        .btn:hover   { border-color: var(--ink-muted); color: var(--ink-primary); background: rgba(255,255,255,0.04); }
+        .btn:active  { transform: scale(0.98); }
+        .btn:disabled { opacity:0.3; cursor:not-allowed; transform:none; }
+        .btn.primary { background: var(--accent); color: #fff; border-color: var(--accent); }
+        .btn.primary:hover { background: var(--accent-hover); border-color: var(--accent-hover); }
+        .btn.danger  { color: var(--critical); border-color: rgba(208,59,59,0.25); }
+        .btn.danger:hover { background: rgba(208,59,59,0.12); border-color: var(--critical); }
+        .btn.sm { padding: 4px 10px; font-size: 0.68rem; }
+        .btn.xs { padding: 3px 8px; font-size: 0.64rem; border-radius: 4px; }
+
+        /* ── Inputs ─────────────────────────────────────────────────── */
+        .input {
+            width: 100%; padding: 9px 13px;
+            background: var(--surface-page); border: 1px solid var(--border-visible);
+            border-radius: var(--radius-sm); color: var(--ink-primary);
+            font: inherit; font-size: 0.8rem;
+            transition: border-color var(--transition), box-shadow var(--transition);
+        }
+        .input::placeholder { color: var(--ink-muted); }
+        .input:focus {
+            outline: none; border-color: var(--accent);
+            box-shadow: 0 0 0 3px var(--accent-ring);
+        }
+        .file-input {
+            flex:1; padding: 7px 10px; cursor:pointer; font-size:0.78rem; margin-bottom:0;
+        }
+        .file-input::file-selector-button {
+            background: var(--accent); color: #fff; border: none;
+            padding: 6px 14px; border-radius: 4px; cursor: pointer;
+            margin-right: 10px; font: inherit; font-size: 0.7rem; font-weight: 500;
+            transition: filter var(--transition);
+        }
+        .file-input::file-selector-button:hover { filter: brightness(1.1); }
+
+        /* ── Layout ─────────────────────────────────────────────────── */
+        .container {
+            max-width: 1280px; margin: 0 auto;
+            padding: 24px 28px; position: relative; z-index: 1;
+        }
+        .kpi-row {
+            display: grid; grid-template-columns: 1fr 1fr; gap: var(--gap);
+            margin-bottom: var(--gap);
+        }
+        .action-row {
+            display: grid; grid-template-columns: 1fr 1fr; gap: var(--gap);
+            margin-bottom: var(--gap);
+        }
+        .two-col {
+            display: grid; grid-template-columns: 1fr 1fr; gap: var(--gap);
+            margin-bottom: var(--gap);
+        }
+        .full-row { margin-bottom: var(--gap); }
+
+        @media (max-width: 768px) {
+            .kpi-row, .action-row, .two-col { grid-template-columns: 1fr; }
+            .header { padding: 0 16px; }
+            .container { padding: 16px; }
+        }
+
+        /* ── Cards ──────────────────────────────────────────────────── */
+        .card {
+            background: var(--surface-card);
+            border: 1px solid var(--border-hairline);
+            border-radius: var(--radius-lg);
+            padding: 20px;
+            transition: border-color var(--transition);
+        }
+        .card:hover { border-color: rgba(255,255,255,0.12); }
+        .card-header {
+            display: flex; justify-content: space-between; align-items: center;
+            margin-bottom: 14px;
+        }
+        .card-header h2 {
+            font-size: 0.66rem; font-weight: 600; text-transform: uppercase;
+            letter-spacing: 0.08em; color: var(--ink-muted);
+        }
+        .card-header .count {
+            font-size: 0.68rem; color: var(--ink-muted);
+        }
+
+        /* ── KPI Stat Tile ─────────────────────────────────────────── */
+        .stat-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+        .stat {
+            text-align: center; padding: 16px 10px;
+            background: var(--surface-page); border-radius: var(--radius);
+            border: 1px solid transparent;
+            transition: border-color var(--transition);
+        }
+        .stat:hover { border-color: var(--border-visible); }
+        .stat .num {
+            font-size: 1.65rem; font-weight: 700; letter-spacing: -0.02em;
+            line-height: 1.1; font-variant-numeric: proportional-nums;
+        }
+        .stat .label {
+            font-size: 0.6rem; font-weight: 600; text-transform: uppercase;
+            letter-spacing: 0.07em; color: var(--ink-muted); margin-top: 4px;
+        }
+        .stat .num.accent   { color: var(--accent); }
+        .stat .num.good     { color: var(--good); }
+        .stat .num.warning  { color: var(--warning); }
+        .stat .num.critical { color: var(--critical); }
+        .stat .num.muted    { color: var(--ink-primary); }
+
+        /* ── Tables ─────────────────────────────────────────────────── */
+        .table-wrap { overflow-x: auto; }
+        table { width: 100%; border-collapse: collapse; font-size: 0.78rem; }
+        th, td { text-align: left; padding: 9px 12px; border-bottom: 1px solid var(--border-hairline); }
+        th {
+            color: var(--ink-muted); font-weight: 500; text-transform: uppercase;
+            font-size: 0.62rem; letter-spacing: 0.07em; padding-top: 0;
+        }
+        tbody tr { transition: background var(--transition); }
+        tbody tr:hover { background: rgba(255,255,255,0.025); }
+        td { color: var(--ink-secondary); }
+        td strong { color: var(--ink-primary); font-weight: 500; }
+        td code {
+            font-family: 'SF Mono', 'Fira Code', 'Cascadia Code', monospace;
+            font-size: 0.7rem; color: var(--ink-muted);
+            background: rgba(255,255,255,0.04); padding: 1px 6px; border-radius: 3px;
+        }
+        .empty-row td {
+            color: var(--ink-muted); text-align: center;
+            padding: 32px 12px; font-size: 0.75rem; font-style: italic;
+        }
+
+        /* ── Status Badges ──────────────────────────────────────────── */
+        .status {
+            display: inline-flex; align-items: center; gap: 6px;
+            padding: 3px 10px; border-radius: 20px;
+            font-size: 0.64rem; font-weight: 600;
+            text-transform: uppercase; letter-spacing: 0.05em;
+        }
+        .status::before {
+            content: ''; width: 6px; height: 6px; border-radius: 50%; flex-shrink: 0;
+        }
+        .status.waiting   { background: var(--warning-bg); color: var(--warning); }
+        .status.waiting::before   { background: var(--warning); }
+        .status.assigned, .status.busy { background: rgba(57,135,229,0.10); color: var(--accent); }
+        .status.assigned::before, .status.busy::before { background: var(--accent); animation: pulse-dot 1.5s ease-in-out infinite; }
+        .status.completed { background: var(--good-bg); color: var(--good); }
+        .status.completed::before { background: var(--good); }
+        .status.available { background: var(--good-bg); color: var(--good); }
+        .status.available::before { background: var(--good); }
+        .status.offline   { background: var(--serious-bg); color: var(--serious); }
+        .status.offline::before   { background: var(--serious); }
+
+        @keyframes pulse-dot {
+            0%, 100% { opacity: 1; }
+            50%      { opacity: 0.35; }
+        }
+
+        /* ── Import Result ──────────────────────────────────────────── */
+        .import-result {
+            font-size: 0.72rem; margin-top: 10px; padding: 10px 14px;
+            border-radius: var(--radius-sm); display: none; line-height: 1.6;
+        }
+        .import-result.show { display: block; }
+        .import-result.success { background: var(--good-bg); color: var(--good); border:1px solid rgba(12,163,12,0.2); }
+        .import-result.error   { background: rgba(208,59,59,0.10); color: var(--critical); border:1px solid rgba(208,59,59,0.2); }
+
+        /* ── Toast ──────────────────────────────────────────────────── */
+        .toast {
+            position: fixed; bottom: 24px; right: 24px; z-index: 100;
+            padding: 13px 22px; border-radius: var(--radius);
+            font-size: 0.8rem; font-weight: 500;
+            opacity: 0; transform: translateY(10px);
+            transition: all 0.25s ease; pointer-events: none;
+            box-shadow: 0 4px 16px rgba(0,0,0,0.4);
+        }
+        .toast.show    { opacity:1; transform:translateY(0); }
+        .toast.success { background: var(--good); color: #0b0f19; }
+        .toast.error   { background: var(--critical); color: #fff; }
+
+        /* ── Utility ────────────────────────────────────────────────── */
+        .flex { display:flex; gap:8px; align-items:center; flex-wrap:wrap; }
+        .flex-between { display:flex; justify-content:space-between; align-items:center; }
+        .gap-12 { gap:12px; }
+        .mt-10  { margin-top:10px; }
+
+        /* ── Action toggle buttons ──────────────────────────────────── */
+        .toggle-group { display: flex; gap: 2px; }
+        .toggle-btn {
+            padding: 4px 10px; font-size: 0.64rem; font-weight: 500;
+            border: 1px solid var(--border-hairline); border-radius: var(--radius-sm);
+            background: transparent; color: var(--ink-muted); cursor: pointer;
+            font-family: inherit; transition: all var(--transition);
+            letter-spacing: 0.02em; text-transform: uppercase;
+        }
+        .toggle-btn:hover { color: var(--ink-secondary); border-color: var(--border-visible); }
+        .toggle-btn.active { background: var(--accent); color: #fff; border-color: var(--accent); }
+        .toggle-btn:disabled { opacity:0.25; cursor:not-allowed; }
+    </style>
+</head>
+<body>
+
+<header class="header">
+    <div class="header-brand">
+        <div class="logo">📞</div>
+        <div>
+            <h1>Call Dispatcher</h1>
+            <span>Inbound Simulation</span>
+        </div>
+    </div>
+    <div class="header-actions">
+        <span class="header-time" id="refreshTime">—</span>
+        <button class="btn sm" onclick="refreshAll()">↻ Refresh</button>
+        <button class="btn danger sm" onclick="resetSimulation()">⎚ Reset</button>
+    </div>
+</header>
+
+<main class="container">
+
+    <!-- KPI Row -->
+    <div class="kpi-row">
+        <div class="card">
+            <div class="card-header"><h2>📊 Calls</h2></div>
+            <div class="stat-grid" id="callStats">
+                <div class="stat"><div class="num muted">—</div><div class="label">Total</div></div>
+                <div class="stat"><div class="num warning">—</div><div class="label">Waiting</div></div>
+                <div class="stat"><div class="num accent">—</div><div class="label">Active</div></div>
+                <div class="stat"><div class="num good">—</div><div class="label">Completed</div></div>
+            </div>
+        </div>
+        <div class="card">
+            <div class="card-header"><h2>👥 Agents</h2></div>
+            <div class="stat-grid" id="agentStats">
+                <div class="stat"><div class="num muted">—</div><div class="label">Total</div></div>
+                <div class="stat"><div class="num good">—</div><div class="label">Available</div></div>
+                <div class="stat"><div class="num accent">—</div><div class="label">Busy</div></div>
+                <div class="stat"><div class="num critical">—</div><div class="label">Offline</div></div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Actions Row -->
+    <div class="action-row">
+        <div class="card">
+            <h2 style="font-size:0.66rem;font-weight:600;text-transform:uppercase;letter-spacing:0.08em;color:var(--ink-muted);margin-bottom:14px;">📥 New Call</h2>
+            <input class="input" type="text" id="callName" placeholder="Customer name" maxlength="100">
+            <input class="input" type="text" id="callPhone" placeholder="Phone (e.g. +90 555 123 4567)" maxlength="20" style="margin-top:8px;">
+            <button class="btn primary" onclick="createCall()" style="width:100%;margin-top:10px;">Create Call</button>
+        </div>
+        <div class="card">
+            <h2 style="font-size:0.66rem;font-weight:600;text-transform:uppercase;letter-spacing:0.08em;color:var(--ink-muted);margin-bottom:14px;">👤 New Agent</h2>
+            <input class="input" type="text" id="agentName" placeholder="Agent name" maxlength="100">
+            <button class="btn primary" onclick="createAgent()" style="width:100%;margin-top:10px;">Add Agent</button>
+        </div>
+    </div>
+
+    <!-- CSV Import -->
+    <div class="card full-row">
+        <div class="card-header">
+            <h2>📂 CSV Bulk Import</h2>
+            <div class="flex gap-12">
+                <a href="/api/calls/import/template" class="btn sm" download>⬇ Template</a>
+                <button class="btn primary sm" onclick="importCsv()" id="importBtn">Upload &amp; Import</button>
+            </div>
+        </div>
+        <input type="file" class="input file-input" id="csvFile" accept=".csv" style="width:100%;">
+        <div class="import-result" id="importResult"></div>
+    </div>
+
+    <!-- Agent List -->
+    <div class="card full-row">
+        <div class="card-header">
+            <h2>👥 Agents</h2>
+            <span class="count" id="agentCount">—</span>
+        </div>
+        <div class="table-wrap">
+            <table>
+                <thead><tr><th>Name</th><th>Status</th><th>Created</th><th>Actions</th></tr></thead>
+                <tbody id="agentTableBody"></tbody>
+            </table>
+        </div>
+    </div>
+
+    <!-- Waiting + Active -->
+    <div class="two-col">
+        <div class="card">
+            <h2 style="font-size:0.66rem;font-weight:600;text-transform:uppercase;letter-spacing:0.08em;color:var(--ink-muted);margin-bottom:14px;">⏳ Waiting Queue</h2>
+            <div class="table-wrap">
+                <table>
+                    <thead><tr><th>Customer</th><th>Phone</th><th>Created</th></tr></thead>
+                    <tbody id="waitingTableBody"></tbody>
+                </table>
+            </div>
+        </div>
+        <div class="card">
+            <h2 style="font-size:0.66rem;font-weight:600;text-transform:uppercase;letter-spacing:0.08em;color:var(--ink-muted);margin-bottom:14px;">🔄 Active Calls</h2>
+            <div class="table-wrap">
+                <table>
+                    <thead><tr><th>Customer</th><th>Agent</th><th>Phone</th></tr></thead>
+                    <tbody id="activeTableBody"></tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+
+    <!-- Completed Calls -->
+    <div class="card full-row">
+        <div class="card-header">
+            <h2>✅ Completed Calls</h2>
+            <div class="flex gap-12">
+                <span class="count" id="completedCount">—</span>
+                <a href="/api/calls/completed/csv" class="btn sm" download>⬇ CSV Export</a>
+            </div>
+        </div>
+        <div class="table-wrap">
+            <table>
+                <thead><tr><th>Customer</th><th>Phone</th><th>Agent</th><th>Completed</th></tr></thead>
+                <tbody id="completedTableBody"></tbody>
+            </table>
+        </div>
+    </div>
+
+</main>
+
+<div class="toast" id="toast"></div>
+
+<script>
+    const API = '';
+
+    /* ── Toast ────────────────────────────────────────────────────── */
+    function showToast(msg, isError) {
+        const t = document.getElementById('toast');
+        t.textContent = msg;
+        t.className = 'toast ' + (isError ? 'error' : 'success') + ' show';
+        setTimeout(function(){ t.className = 'toast'; }, 2500);
+    }
+
+    /* ── API helper ───────────────────────────────────────────────── */
+    async function api(method, path, body) {
+        const opts = { method: method, headers: {} };
+        if (body && !(body instanceof FormData)) {
+            opts.headers['Content-Type'] = 'application/json';
+            opts.body = JSON.stringify(body);
+        } else if (body instanceof FormData) {
+            opts.body = body;
+        }
+        const res = await fetch(API + path, opts);
+        if (!res.ok) {
+            const err = await res.json().catch(function(){ return {}; });
+            throw new Error(err.error || res.statusText);
+        }
+        if (res.status === 204) return null;
+        return res.json();
+    }
+
+    /* ── Helpers ──────────────────────────────────────────────────── */
+    function statusBadge(status) {
+        const cls = status.toLowerCase();
+        return '<span class="status ' + cls + '">' + esc(status) + '</span>';
+    }
+
+    function timeAgo(ts) {
+        if (!ts) return '—';
+        const diff = Date.now() - new Date(ts).getTime();
+        const sec = Math.floor(diff / 1000);
+        if (sec < 5) return 'just now';
+        if (sec < 60) return sec + 's ago';
+        if (sec < 3600) return Math.floor(sec / 60) + 'm ago';
+        return new Date(ts).toLocaleTimeString();
+    }
+
+    function esc(s) {
+        if (!s) return '';
+        const d = document.createElement('div');
+        d.textContent = s;
+        return d.innerHTML;
+    }
+
+    function shortId(id) {
+        return id ? id.substring(0, 8) : '—';
+    }
+
+    function clearImportResult() {
+        const r = document.getElementById('importResult');
+        r.className = 'import-result';
+        r.innerHTML = '';
+    }
+
+    /* ── KPI Stat Tiles ───────────────────────────────────────────── */
+    function loadStats(s) {
+        document.getElementById('callStats').innerHTML =
+            '<div class="stat"><div class="num muted">' + s.totalCalls + '</div><div class="label">Total</div></div>' +
+            '<div class="stat"><div class="num warning">' + s.waitingCalls + '</div><div class="label">Waiting</div></div>' +
+            '<div class="stat"><div class="num accent">' + s.activeCalls + '</div><div class="label">Active</div></div>' +
+            '<div class="stat"><div class="num good">' + s.completedCalls + '</div><div class="label">Completed</div></div>';
+
+        document.getElementById('agentStats').innerHTML =
+            '<div class="stat"><div class="num muted">' + s.totalAgents + '</div><div class="label">Total</div></div>' +
+            '<div class="stat"><div class="num good">' + s.availableAgents + '</div><div class="label">Available</div></div>' +
+            '<div class="stat"><div class="num accent">' + s.busyAgents + '</div><div class="label">Busy</div></div>' +
+            '<div class="stat"><div class="num critical">' + s.offlineAgents + '</div><div class="label">Offline</div></div>';
+    }
+
+    /* ── Create Call ──────────────────────────────────────────────── */
+    async function createCall() {
+        const name = document.getElementById('callName').value.trim();
+        const phone = document.getElementById('callPhone').value.trim();
+        if (!name || !phone) return showToast('Fill in all fields', true);
+        try {
+            await api('POST', '/api/calls', { customerName: name, phoneNumber: phone });
+            document.getElementById('callName').value = '';
+            document.getElementById('callPhone').value = '';
+            showToast('Call created');
+            refreshAll();
+        } catch (e) { showToast(e.message, true); }
+    }
+
+    /* ── Create Agent ─────────────────────────────────────────────── */
+    async function createAgent() {
+        const name = document.getElementById('agentName').value.trim();
+        if (!name) return showToast('Enter agent name', true);
+        try {
+            await api('POST', '/api/agents', { name: name });
+            document.getElementById('agentName').value = '';
+            showToast('Agent created');
+            refreshAll();
+        } catch (e) { showToast(e.message, true); }
+    }
+
+    /* ── CSV Import ───────────────────────────────────────────────── */
+    async function importCsv() {
+        const fileInput = document.getElementById('csvFile');
+        const resultDiv = document.getElementById('importResult');
+        const importBtn = document.getElementById('importBtn');
+        clearImportResult();
+
+        if (!fileInput.files.length) { showToast('Select a CSV file first', true); return; }
+
+        const formData = new FormData();
+        formData.append('file', fileInput.files[0]);
+
+        try {
+            importBtn.disabled = true;
+            importBtn.textContent = 'Importing…';
+            const res = await fetch('/api/calls/import', { method: 'POST', body: formData });
+            const data = await res.json();
+
+            if (data.errors && data.errors.length > 0) {
+                resultDiv.className = 'import-result error show';
+                resultDiv.innerHTML = '<strong>Imported:</strong> ' + data.imported + ' &nbsp;|&nbsp; <strong>Skipped:</strong> ' + data.skipped + '<br>' + data.errors.slice(0, 5).map(function(e){ return '• ' + esc(e); }).join('<br>');
+            } else {
+                resultDiv.className = 'import-result success show';
+                resultDiv.innerHTML = '<strong>' + data.imported + '</strong> calls imported. Skipped: ' + data.skipped + '.';
+            }
+            fileInput.value = '';
+            showToast(data.imported + ' calls imported');
+            refreshAll();
+        } catch (e) {
+            resultDiv.className = 'import-result error show';
+            resultDiv.innerHTML = 'Import failed: ' + esc(e.message);
+        } finally {
+            importBtn.disabled = false;
+            importBtn.textContent = 'Upload & Import';
+        }
+    }
+
+    /* ── Agent List ───────────────────────────────────────────────── */
+    async function loadAgents() {
+        const agents = await api('GET', '/api/agents');
+        document.getElementById('agentCount').textContent = agents.length + ' agents';
+        document.getElementById('agentTableBody').innerHTML = agents.length
+            ? agents.map(function(a){
+                var isAvail = a.status === 'AVAILABLE';
+                var isOffline = a.status === 'OFFLINE';
+                return '<tr>' +
+                    '<td><strong>' + esc(a.name) + '</strong></td>' +
+                    '<td>' + statusBadge(a.status) + '</td>' +
+                    '<td>' + timeAgo(a.createdAt) + '</td>' +
+                    '<td><div class="flex">' +
+                        '<button class="toggle-btn' + (isAvail ? ' active' : '') + '" onclick="changeAgentStatus(\'' + a.id + '\',\'AVAILABLE\')" ' + (isAvail ? 'disabled' : '') + '>Available</button>' +
+                        '<button class="toggle-btn' + (isOffline ? ' active' : '') + '" onclick="changeAgentStatus(\'' + a.id + '\',\'OFFLINE\')" ' + (isOffline ? 'disabled' : '') + '>Offline</button>' +
+                        '<button class="btn danger xs" onclick="removeAgent(\'' + a.id + '\')">✕</button>' +
+                    '</div></td></tr>';
+            }).join('')
+            : '<tr class="empty-row"><td colspan="4">No agents</td></tr>';
+    }
+
+    async function changeAgentStatus(id, newStatus) {
+        try {
+            await api('PATCH', '/api/agents/' + id + '/status', { status: newStatus });
+            showToast('Agent → ' + newStatus);
+            refreshAll();
+        } catch (e) { showToast(e.message, true); }
+    }
+
+    async function removeAgent(id) {
+        if (!confirm('Delete this agent?')) return;
+        try {
+            await api('DELETE', '/api/agents/' + id);
+            showToast('Agent removed');
+            refreshAll();
+        } catch (e) { showToast(e.message, true); }
+    }
+
+    /* ── Reset Simulation ─────────────────────────────────────────── */
+    async function resetSimulation() {
+        if (!confirm('⚠ Reset simulation?\n\nThis will DELETE all agents and calls.\nDefault agents will be re-created.')) return;
+        try {
+            clearImportResult();
+            const res = await api('POST', '/api/admin/reset');
+            showToast('Reset — ' + res.recreatedAgents + ' agents re-created');
+            refreshAll();
+        } catch (e) { showToast(e.message, true); }
+    }
+
+    /* ── Call Tables ──────────────────────────────────────────────── */
+    async function loadCalls() {
+        const results = await Promise.allSettled([
+            api('GET', '/api/calls/waiting'),
+            api('GET', '/api/calls/active'),
+            api('GET', '/api/calls/completed')
+        ]);
+        const waiting   = results[0].status === 'fulfilled' ? results[0].value : [];
+        const active    = results[1].status === 'fulfilled' ? results[1].value : [];
+        const completed = results[2].status === 'fulfilled' ? results[2].value : [];
+
+        document.getElementById('waitingTableBody').innerHTML = waiting.length
+            ? waiting.map(function(c){ return '<tr><td>' + esc(c.customerName) + '</td><td>' + esc(c.phoneNumber) + '</td><td>' + timeAgo(c.createdAt) + '</td></tr>'; }).join('')
+            : '<tr class="empty-row"><td colspan="3">Queue is empty</td></tr>';
+
+        document.getElementById('activeTableBody').innerHTML = active.length
+            ? active.map(function(c){ return '<tr><td>' + esc(c.customerName) + '</td><td><code>' + shortId(c.assignedAgentId) + '</code></td><td>' + esc(c.phoneNumber) + '</td></tr>'; }).join('')
+            : '<tr class="empty-row"><td colspan="3">No active calls</td></tr>';
+
+        document.getElementById('completedCount').textContent = completed.length + ' completed';
+        document.getElementById('completedTableBody').innerHTML = completed.length
+            ? completed.slice().reverse().slice(0, 50).map(function(c){
+                return '<tr><td>' + esc(c.customerName) + '</td><td>' + esc(c.phoneNumber) + '</td><td><code>' + shortId(c.assignedAgentId) + '</code></td><td>' + timeAgo(c.completedAt) + '</td></tr>';
+            }).join('')
+            : '<tr class="empty-row"><td colspan="4">No completed calls yet</td></tr>';
+    }
+
+    /* ── Refresh ──────────────────────────────────────────────────── */
+    async function refreshAll() {
+        try {
+            const [status] = await Promise.all([
+                api('GET', '/api/monitor'),
+                loadAgents(),
+                loadCalls()
+            ]);
+            loadStats(status);
+            document.getElementById('refreshTime').textContent = 'Updated ' + new Date().toLocaleTimeString();
+        } catch (e) {
+            document.getElementById('refreshTime').textContent = 'Offline';
+        }
+    }
+
+    refreshAll();
+    setInterval(refreshAll, 2000);
+</script>
+</body>
+</html>
