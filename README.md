@@ -369,7 +369,7 @@ Optional<Call> findTopByStatusOrderByCreatedAtAscIdAsc(CallStatus status);
 
 ## ⏳ What I Would Improve With More Time
 
-These are features I would add if I had another 4-6 hours. They are NOT in the current implementation but are documented here to show awareness of the product direction.
+These are features I would add if I had extra time. They are NOT in the current implementation but are documented here to show awareness of the product direction.
 
 | # | Improvement | Why | Effort |
 |---|---|---|---|
