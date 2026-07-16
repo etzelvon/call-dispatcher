@@ -373,7 +373,7 @@ These are features I would add if I had extra time. They are NOT in the current 
 
 | # | Improvement | Why | Effort |
 |---|---|---|---|
-| 1 | **Round-Robin / Least-Recently-Used Dispatch** | Currently always picks the oldest agent (`findTopByStatusOrderByCreatedAtAsc`). With real call durations varying, a "longest idle" strategy would be fairer. Requires adding a `lastAvailableAt` timestamp to Agent. | 1h |
+| 1 | **Round-Robin / Least-Recently-Used Dispatch** | Currently, it intentionally picks the oldest agent (`findTopByStatusOrderByCreatedAtAsc`) to keep the baseline dispatch logic deterministic. However, in a production environment with varying call durations, a "longest idle" strategy would be fairer. Requires adding a `lastAvailableAt` timestamp to Agent. | 1h |
 | 2 | **Priority Queue for Calls** | VIP customers could skip the FIFO queue. Add a `priority` field to Call, sort by priority first, then `createdAt`. | 2h |
 | 3 | **WebSocket Real-Time Dashboard** | The current dashboard polls every 2 seconds. WebSocket (`/ws/monitor`) would push state changes instantly, reducing unnecessary HTTP traffic. | 3h |
 | 4 | **Call Duration Statistics** | Track average/min/max call duration per agent. Expose via `/api/monitor/stats`. Useful for workforce planning. | 2h |
